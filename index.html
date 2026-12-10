@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f766e" />
+  <title>Kirim Berita WA - MQK Nurus Salam</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 16px; background: #f3f6f4; color: #1f2937; }
+    .card { max-width: 600px; margin: 0 auto; background: #fff; border-radius: 14px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    h2 { margin: 0 0 6px; font-size: 18px; color: #0f766e; }
+    p.sub { margin: 0 0 16px; font-size: 13px; color: #6b7280; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    textarea { width: 100%; border: 1px solid #d1d5db; border-radius: 10px; padding: 10px; font-size: 14px; resize: vertical; margin-bottom: 14px; }
+    .btn { width: 100%; border: none; border-radius: 10px; padding: 13px; font-size: 15px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .btn-primary { background: #15803d; color: #fff; }
+    .btn-next { background: #0369a1; color: #fff; margin-top: 8px; }
+    .btn-reset { background: #e5e7eb; color: #374151; margin-top: 8px; font-size: 13px; padding: 9px; }
+    .status-box { background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 10px; padding: 12px; margin-bottom: 14px; display: none; }
+    .status-box.active { display: block; }
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 14px; max-height: 240px; overflow-y: auto; }
+    .item { font-size: 12px; padding: 8px 10px; border-radius: 8px; border: 1px solid #e5e7eb; display: flex; justify-content: space-between; align-items: center; background: #f9fafb; }
+    .item.done { background: #dcfce7; border-color: #86efac; color: #166534; font-weight: 600; }
+    .item.current { background: #fef3c7; border-color: #fcd34d; color: #92400e; font-weight: 600; }
+    .switch-row { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 14px; background: #f8fafc; padding: 10px; border-radius: 8px; }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <h2>Kirim Pengumuman WhatsApp</h2>
+  <p class="sub">Membuka aplikasi WhatsApp Anda secara otomatis satu per satu sesuai antrean.</p>
+
+  <label for="nomorInput">Daftar Nomor (pisahkan dengan baris baru / koma):</label>
+  <textarea id="nomorInput" rows="4">6289602196387
+62895409463700
+6285196229262
+6289653838201
+6285608707321
+6285850650729
+6285856565956
+6285655505779
+6285730016527
+6282233464261
+6285746914003
+6285702418804
+6283147803459
+6285736299394
+6285336806581
+6281252481615
+6285123752943
+6282331392110
+6285855983273
+6285604152739
+6282139787239
+6281249895677
+6285607315501
+62858595007948
+628991699770
+6285792117188
+6285801514089
+6285604191756
+6285746057778
+6285791205548</textarea>
+
+  <label for="pesanInput">Isi Pengumuman:</label>
+  <textarea id="pesanInput" rows="4">Assalamualaikum diumumkan kepada segenap pembina peserta MQK Nurus Salam Lodoyo 2026, insyaalloh TM diadakan 14 Desember 2026 waktu 16.00 WIB, juknis juklak ada diwebsite jika kurang jelas bisa ditanyakan saat TM, TM via zoom akan diinfokan kembali senin 14 Desember 2026</textarea>
+
+  <div class="switch-row">
+    <input type="checkbox" id="autoResume" checked />
+    <label for="autoResume" style="margin:0; font-weight:500;">Otomatis buka nomor berikutnya saat kembali dari WA</label>
+  </div>
+
+  <div id="statusBox" class="status-box">
+    <div id="statusText" style="font-size:14px; font-weight:600; color:#065f46;"></div>
+    <button id="btnLanjut" class="btn btn-next" onclick="kirimBerikutnya()">Lanjut Buka WA Nomor Berikutnya ➔</button>
+  </div>
+
+  <button id="btnMulai" class="btn btn-primary" onclick="mulaiAntrean()">Mulai Kirim ke Semua Nomor</button>
+  <button class="btn btn-reset" onclick="resetAntrean()">Reset Status Antrean</button>
+
+  <div id="daftarGrid" class="grid"></div>
+</div>
+
+<script>
+  let daftarNomor = [];
+  let indexSekarang = 0;
+  let sedangBerjalan = false;
+
+  // Buat manifest PWA otomatis agar bisa di-install ke layar utama HP
+  const manifestData = {
+    name: "Kirim WA MQK Nurus Salam",
+    short_name: "Kirim WA MQK",
+    start_url: ".",
+    display: "standalone",
+    background_color: "#f3f6f4",
+    theme_color: "#0f766e"
+  };
+  const blobManifest = new Blob([JSON.stringify(manifestData)], { type: 'application/json' });
+  const linkManifest = document.createElement('link');
+  linkManifest.rel = 'manifest';
+  linkManifest.href = URL.createObjectURL(blobManifest);
+  document.head.appendChild(linkManifest);
+
+  function ambilDaftarNomor() {
+    const raw = document.getElementById('nomorInput').value;
+    return raw.split(/[\n,;]+/)
+      .map(n => n.replace(/[^0-9]/g, ''))
+      .map(n => n.startsWith('0') ? '62' + n.slice(1) : n)
+      .filter(n => n.length >= 9);
+  }
+
+  function renderGrid() {
+    const grid = document.getElementById('daftarGrid');
+    grid.innerHTML = '';
+    daftarNomor.forEach((num, idx) => {
+      const div = document.createElement('div');
+      div.className = 'item' + (idx < indexSekarang ? ' done' : (idx === indexSekarang && sedangBerjalan ? ' current' : ''));
+      const statusIcon = idx < indexSekarang ? '✓ Terkirim' : (idx === indexSekarang && sedangBerjalan ? '⏳ Proses' : 'Menunggu');
+      div.innerHTML = `<span>${idx + 1}. ${num}</span><span>${statusIcon}</span>`;
+      grid.appendChild(div);
+    });
+  }
+
+  function bukaWhatsApp(nomor) {
+    const teks = encodeURIComponent(document.getElementById('pesanInput').value.trim());
+    const url = `https://wa.me/${nomor}?text=${teks}`;
+    window.location.href = url;
+  }
+
+  function mulaiAntrean() {
+    daftarNomor = ambilDaftarNomor();
+    if (daftarNomor.length === 0) {
+      alert('Masukkan minimal 1 nomor WhatsApp.');
+      return;
+    }
+    indexSekarang = 0;
+    sedangBerjalan = true;
+    prosesNomorSaatIni();
+  }
+
+  function prosesNomorSaatIni() {
+    const statusBox = document.getElementById('statusBox');
+    const statusText = document.getElementById('statusText');
+
+    if (indexSekarang >= daftarNomor.length) {
+      sedangBerjalan = false;
+      statusBox.classList.add('active');
+      statusText.innerText = `Selesai! Semua ${daftarNomor.length} nomor sudah diproses.`;
+      document.getElementById('btnLanjut').style.display = 'none';
+      renderGrid();
+      return;
+    }
+
+    const target = daftarNomor[indexSekarang];
+    statusBox.classList.add('active');
+    document.getElementById('btnLanjut').style.display = 'flex';
+    statusText.innerText = `Mengirim ke-${indexSekarang + 1} dari ${daftarNomor.length}: ${target}`;
+    renderGrid();
+
+    // Simpan posisi terakhir ke penyimpanan lokal HP
+    localStorage.setItem('wa_queue_idx', indexSekarang);
+
+    // Pindahkan ke index berikutnya untuk persiapan saat user kembali
+    indexSekarang++;
+    bukaWhatsApp(target);
+  }
+
+  function kirimBerikutnya() {
+    if (!sedangBerjalan) return;
+    prosesNomorSaatIni();
+  }
+
+  function resetAntrean() {
+    sedangBerjalan = false;
+    indexSekarang = 0;
+    daftarNomor = ambilDaftarNomor();
+    document.getElementById('statusBox').classList.remove('active');
+    renderGrid();
+  }
+
+  // Deteksi otomatis saat pengguna kembali dari aplikasi WhatsApp ke browser/PWA
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && sedangBerjalan) {
+      const auto = document.getElementById('autoResume').checked;
+      renderGrid();
+      if (auto && indexSekarang < daftarNomor.length) {
+        setTimeout(() => {
+          prosesNomorSaatIni();
+        }, 800);
+      } else if (indexSekarang >= daftarNomor.length) {
+        prosesNomorSaatIni();
+      }
+    }
+  });
+
+  // Inisialisasi tampilan awal
+  daftarNomor = ambilDaftarNomor();
+  renderGrid();
+</script>
+
+</body>
+</html>
