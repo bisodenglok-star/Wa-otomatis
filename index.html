@@ -12,15 +12,21 @@
     h2 { margin: 0 0 6px; font-size: 18px; color: #0f766e; }
     p.sub { margin: 0 0 16px; font-size: 13px; color: #6b7280; }
     label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
-    textarea { width: 100%; border: 1px solid #d1d5db; border-radius: 10px; padding: 10px; font-size: 14px; resize: vertical; margin-bottom: 14px; }
+    textarea, input[type="number"] { width: 100%; border: 1px solid #d1d5db; border-radius: 10px; padding: 10px; font-size: 14px; margin-bottom: 14px; }
+    textarea { resize: vertical; }
+    .row-start { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #f0fdf4; border: 1px solid #bbf7d0; padding: 10px 12px; border-radius: 10px; margin-bottom: 14px; }
+    .row-start label { margin: 0; color: #166534; flex: 1; }
+    .row-start input { width: 85px; margin: 0; text-align: center; font-weight: 700; color: #15803d; }
     .btn { width: 100%; border: none; border-radius: 10px; padding: 13px; font-size: 15px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
     .btn-primary { background: #15803d; color: #fff; }
     .btn-next { background: #0369a1; color: #fff; margin-top: 8px; }
     .btn-reset { background: #e5e7eb; color: #374151; margin-top: 8px; font-size: 13px; padding: 9px; }
     .status-box { background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 10px; padding: 12px; margin-bottom: 14px; display: none; }
     .status-box.active { display: block; }
-    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 14px; max-height: 240px; overflow-y: auto; }
-    .item { font-size: 12px; padding: 8px 10px; border-radius: 8px; border: 1px solid #e5e7eb; display: flex; justify-content: space-between; align-items: center; background: #f9fafb; }
+    .hint-grid { font-size: 12px; color: #6b7280; margin-top: 14px; margin-bottom: 6px; }
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; max-height: 280px; overflow-y: auto; }
+    .item { font-size: 12px; padding: 9px 10px; border-radius: 8px; border: 1px solid #e5e7eb; display: flex; justify-content: space-between; align-items: center; background: #f9fafb; cursor: pointer; transition: 0.15s; }
+    .item:active { transform: scale(0.98); }
     .item.done { background: #dcfce7; border-color: #86efac; color: #166534; font-weight: 600; }
     .item.current { background: #fef3c7; border-color: #fcd34d; color: #92400e; font-weight: 600; }
     .switch-row { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 14px; background: #f8fafc; padding: 10px; border-radius: 8px; }
@@ -30,10 +36,10 @@
 
 <div class="card">
   <h2>Kirim Pengumuman WhatsApp</h2>
-  <p class="sub">Membuka aplikasi WhatsApp Anda secara langsung satu per satu sesuai antrean.</p>
+  <p class="sub">Klik nomor tertentu di daftar bawah untuk langsung kirim & lanjut otomatis dari nomor tersebut.</p>
 
   <label for="nomorInput">Daftar Nomor (pisahkan dengan baris baru / koma):</label>
-  <textarea id="nomorInput" rows="4">6289602196387
+  <textarea id="nomorInput" rows="4" oninput="perbaruiTampilanAwal()">6289602196387
 62895409463700
 6285196229262
 6289653838201
@@ -67,6 +73,11 @@
   <label for="pesanInput">Isi Pengumuman:</label>
   <textarea id="pesanInput" rows="4">Assalamualaikum diumumkan kepada segenap pembina peserta MQK Nurus Salam Lodoyo 2026, insyaalloh TM diadakan 14 Desember 2026 waktu 16.00 WIB, juknis juklak ada diwebsite jika kurang jelas bisa ditanyakan saat TM, TM via zoom akan diinfokan kembali senin 14 Desember 2026</textarea>
 
+  <div class="row-start">
+    <label for="mulaiDariInput">Mulai kirim dari nomor urutan ke:</label>
+    <input type="number" id="mulaiDariInput" value="14" min="1" onchange="ubahUrutanAwal()" />
+  </div>
+
   <div class="switch-row">
     <input type="checkbox" id="autoResume" checked />
     <label for="autoResume" style="margin:0; font-weight:500;">Otomatis buka nomor berikutnya saat kembali dari WA</label>
@@ -77,9 +88,10 @@
     <button id="btnLanjut" class="btn btn-next" onclick="kirimBerikutnya()">Lanjut Buka WA Nomor Berikutnya ➔</button>
   </div>
 
-  <button id="btnMulai" class="btn btn-primary" onclick="mulaiAntrean()">Mulai Kirim ke Semua Nomor</button>
-  <button class="btn btn-reset" onclick="resetAntrean()">Reset Status Antrean</button>
+  <button id="btnMulai" class="btn btn-primary" onclick="mulaiAntrean()">Mulai Kirim dari Urutan Terpilih</button>
+  <button class="btn btn-reset" onclick="resetAntrean()">Reset Semua ke Nomor 1</button>
 
+  <div class="hint-grid">💡 Tips: Ketuk langsung kotak nomor mana saja di bawah untuk kirim & lanjut dari nomor itu:</div>
   <div id="daftarGrid" class="grid"></div>
 </div>
 
@@ -116,8 +128,9 @@
     daftarNomor.forEach((num, idx) => {
       const div = document.createElement('div');
       div.className = 'item' + (idx < indexSekarang ? ' done' : (idx === indexSekarang && sedangBerjalan ? ' current' : ''));
-      const statusIcon = idx < indexSekarang ? '✓ Terkirim' : (idx === indexSekarang && sedangBerjalan ? '⏳ Proses' : 'Menunggu');
-      div.innerHTML = `<span>${idx + 1}. ${num}</span><span>${statusIcon}</span>`;
+      const statusIcon = idx < indexSekarang ? '✓ Selesai' : (idx === indexSekarang && sedangBerjalan ? '⏳ Proses' : 'Kirim ➔');
+      div.innerHTML = `<span><b>${idx + 1}.</b> ${num}</span><span>${statusIcon}</span>`;
+      div.onclick = () => mulaiDariIndex(idx);
       grid.appendChild(div);
     });
   }
@@ -128,13 +141,36 @@
     window.location.href = url;
   }
 
+  function ubahUrutanAwal() {
+    daftarNomor = ambilDaftarNomor();
+    let urut = parseInt(document.getElementById('mulaiDariInput').value, 10) || 1;
+    if (urut < 1) urut = 1;
+    if (urut > daftarNomor.length) urut = daftarNomor.length;
+    document.getElementById('mulaiDariInput').value = urut;
+    indexSekarang = urut - 1;
+    sedangBerjalan = false;
+    renderGrid();
+  }
+
+  function mulaiDariIndex(idx) {
+    daftarNomor = ambilDaftarNomor();
+    if (idx < 0 || idx >= daftarNomor.length) return;
+    indexSekarang = idx;
+    document.getElementById('mulaiDariInput').value = idx + 1;
+    sedangBerjalan = true;
+    prosesNomorSaatIni();
+  }
+
   function mulaiAntrean() {
     daftarNomor = ambilDaftarNomor();
     if (daftarNomor.length === 0) {
       alert('Masukkan minimal 1 nomor WhatsApp.');
       return;
     }
-    indexSekarang = 0;
+    let urut = parseInt(document.getElementById('mulaiDariInput').value, 10) || 1;
+    if (urut < 1) urut = 1;
+    if (urut > daftarNomor.length) urut = daftarNomor.length;
+    indexSekarang = urut - 1;
     sedangBerjalan = true;
     prosesNomorSaatIni();
   }
@@ -156,6 +192,7 @@
     statusBox.classList.add('active');
     document.getElementById('btnLanjut').style.display = 'flex';
     statusText.innerText = `Mengirim ke-${indexSekarang + 1} dari ${daftarNomor.length}: ${target}`;
+    document.getElementById('mulaiDariInput').value = indexSekarang + 1;
     renderGrid();
 
     localStorage.setItem('wa_queue_idx', indexSekarang);
@@ -172,8 +209,14 @@
   function resetAntrean() {
     sedangBerjalan = false;
     indexSekarang = 0;
+    document.getElementById('mulaiDariInput').value = 1;
     daftarNomor = ambilDaftarNomor();
     document.getElementById('statusBox').classList.remove('active');
+    renderGrid();
+  }
+
+  function perbaruiTampilanAwal() {
+    daftarNomor = ambilDaftarNomor();
     renderGrid();
   }
 
@@ -191,8 +234,8 @@
     }
   });
 
-  daftarNomor = ambilDaftarNomor();
-  renderGrid();
+  // Inisialisasi langsung siap di urutan ke-14 (nomor 1-13 otomatis ditandai selesai)
+  ubahUrutanAwal();
 </script>
 
 </body>
