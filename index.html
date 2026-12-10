@@ -30,7 +30,7 @@
 
 <div class="card">
   <h2>Kirim Pengumuman WhatsApp</h2>
-  <p class="sub">Membuka aplikasi WhatsApp Anda secara otomatis satu per satu sesuai antrean.</p>
+  <p class="sub">Membuka aplikasi WhatsApp Anda secara langsung satu per satu sesuai antrean.</p>
 
   <label for="nomorInput">Daftar Nomor (pisahkan dengan baris baru / koma):</label>
   <textarea id="nomorInput" rows="4">6289602196387
@@ -88,7 +88,6 @@
   let indexSekarang = 0;
   let sedangBerjalan = false;
 
-  // Buat manifest PWA otomatis agar bisa di-install ke layar utama HP
   const manifestData = {
     name: "Kirim WA MQK Nurus Salam",
     short_name: "Kirim WA MQK",
@@ -125,7 +124,7 @@
 
   function bukaWhatsApp(nomor) {
     const teks = encodeURIComponent(document.getElementById('pesanInput').value.trim());
-    const url = `https://wa.me/${nomor}?text=${teks}`;
+    const url = `whatsapp://send?phone=${nomor}&text=${teks}`;
     window.location.href = url;
   }
 
@@ -159,10 +158,8 @@
     statusText.innerText = `Mengirim ke-${indexSekarang + 1} dari ${daftarNomor.length}: ${target}`;
     renderGrid();
 
-    // Simpan posisi terakhir ke penyimpanan lokal HP
     localStorage.setItem('wa_queue_idx', indexSekarang);
 
-    // Pindahkan ke index berikutnya untuk persiapan saat user kembali
     indexSekarang++;
     bukaWhatsApp(target);
   }
@@ -180,7 +177,6 @@
     renderGrid();
   }
 
-  // Deteksi otomatis saat pengguna kembali dari aplikasi WhatsApp ke browser/PWA
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && sedangBerjalan) {
       const auto = document.getElementById('autoResume').checked;
@@ -195,7 +191,6 @@
     }
   });
 
-  // Inisialisasi tampilan awal
   daftarNomor = ambilDaftarNomor();
   renderGrid();
 </script>
