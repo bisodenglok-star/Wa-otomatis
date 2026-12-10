@@ -38,19 +38,16 @@
   <h2>Kirim Pengumuman WhatsApp</h2>
   <p class="sub">Klik nomor tertentu di daftar bawah untuk langsung kirim & lanjut otomatis dari nomor tersebut.</p>
 
-  <label for="nomorInput">Daftar Nomor (pisahkan dengan baris baru / koma):</label>
+  <label for="nomorInput">Daftar Nomor Valid (27 Nomor Sesuai Screenshot):</label>
   <textarea id="nomorInput" rows="4" oninput="perbaruiTampilanAwal()">6289602196387
-62895409463700
 6285196229262
 6289653838201
 6285608707321
 6285850650729
 6285856565956
-6285655505779
 6285730016527
 6282233464261
-6285746914003
-6285702418804
+6285746814003
 6283147803459
 6285736299394
 6285336806581
@@ -62,20 +59,19 @@
 6282139787239
 6281249895677
 6285607315501
-62858595007948
+6285895007948
 628991699770
 6285792117188
 6285801514089
 6285604191756
 6285746057778
 6285791205548</textarea>
-
   <label for="pesanInput">Isi Pengumuman:</label>
   <textarea id="pesanInput" rows="4">Assalamualaikum diumumkan kepada segenap pembina peserta MQK Nurus Salam Lodoyo 2026, insyaalloh TM diadakan 14 Desember 2026 waktu 16.00 WIB, juknis juklak ada diwebsite jika kurang jelas bisa ditanyakan saat TM, TM via zoom akan diinfokan kembali senin 14 Desember 2026</textarea>
 
   <div class="row-start">
     <label for="mulaiDariInput">Mulai kirim dari nomor urutan ke:</label>
-    <input type="number" id="mulaiDariInput" value="14" min="1" onchange="ubahUrutanAwal()" />
+    <input type="number" id="mulaiDariInput" value="1" min="1" onchange="ubahUrutanAwal()" />
   </div>
 
   <div class="switch-row">
@@ -234,7 +230,6 @@
     }
   });
 
-  // Inisialisasi langsung siap di urutan ke-14 (nomor 1-13 otomatis ditandai selesai)
   ubahUrutanAwal();
 </script>
 
